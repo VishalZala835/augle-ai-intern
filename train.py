@@ -103,9 +103,12 @@ def decode(pred, score_thr=.25):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--annotations", default="data/annotations.json"); ap.add_argument("--epochs", type=int, default=30); ap.add_argument("--batch-size", type=int, default=4); ap.add_argument("--size", type=int, default=384); ap.add_argument("--patience", type=int, default=6); args = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--annotations", default="data/annotations.json"); ap.add_argument("--epochs", type=int, default=30); ap.add_argument("--batch-size", type=int, default=4); ap.add_argument("--size", type=int, default=256); ap.add_argument("--patience", type=int, default=6); args = ap.parse_args()
     random.seed(42); torch.manual_seed(42)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if args.size < 32 or args.size % 32:
+        raise ValueError("--size must be a positive multiple of 32 for the detector grid")
+    grid = args.size // 32
     ds_train = CocoDetectionDataset(args.annotations, ".", args.size, True)
     ds_val = CocoDetectionDataset(args.annotations, ".", args.size, False)
     if len(ds_train) < 2: raise ValueError("Need at least two images for train/validation split")
@@ -114,7 +117,7 @@ def main():
     train_ds, val_ds = Subset(ds_train, indices[nval:]), Subset(ds_val, indices[:nval])
     train_dl = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, collate_fn=collate_detection, num_workers=0)
     val_dl = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, collate_fn=collate_detection, num_workers=0)
-    model = GridDetector().to(device); opt = torch.optim.AdamW(model.parameters(), lr=2e-4, weight_decay=1e-4); sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, patience=2, factor=.5)
+    model = GridDetector(grid=grid).to(device); opt = torch.optim.AdamW(model.parameters(), lr=2e-4, weight_decay=1e-4); sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, patience=2, factor=.5)
     writer = SummaryWriter("runs/augle"); out = Path("models"); out.mkdir(exist_ok=True); history=[]; best=float("inf"); stale=0
     for epoch in range(args.epochs):
         model.train(); tl=[]

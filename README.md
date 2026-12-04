@@ -4,7 +4,7 @@ An end-to-end pipeline for industrial robotic arm detection, implementing the si
 
 ## Status and evidence
 
-Status as of 2026-12-05: Python 3.12.7, PyTorch 2.5.1+cpu and torchvision 0.20.1+cpu are installed. `pip check` passes, and the seven unit tests pass. Bing collection is active; the last observed count was 126 images, so no 150-image or annotation result is claimed yet. Grounding DINO annotation, training, and the RAG demo remain pending.
+Status as of 2026-12-05: Python 3.12.7, PyTorch 2.5.1+cpu and torchvision 0.20.1+cpu are installed. Bing collection produced 150 valid unique high-resolution images. Grounding DINO generated 394 boxes in a COCO file that passes validation. OpenCV preprocessing and affine augmentation ran during CPU training. Training early-stopped after 22 epochs; the best checkpoint is epoch 16 (validation loss 0.15334; precision and recall 0.0 at IoU 0.5). TensorBoard events and per-epoch metrics were saved. The persistent SQLite/MiniLM auditor ran four Python-tool demos. `pip check` passes and all seven unit tests pass. The installed PyTorch build is CPU-only (`torch.cuda.is_available()` is false).
 
 Run the commands below to produce outputs on your machine. This repository does not include fabricated dataset counts, model metrics, or screenshots. `run_all.ps1` stops when an upstream stage fails. Grounding DINO and the embedding model download their open-source weights at first use. Live LLM function calling additionally requires `OPENAI_API_KEY`; the deterministic Python analysis mode works without a key.
 
@@ -35,7 +35,7 @@ For OpenAI-backed responses, set `$env:OPENAI_API_KEY = "..."` in the current Po
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\.venv\Scripts\python.exe collect_and_annotate.py --count 150
-.\.venv\Scripts\python.exe train.py --annotations data/annotations.json --epochs 30 --batch-size 4 --size 384
+.\.venv\Scripts\python.exe train.py --annotations data/annotations.json --epochs 30 --batch-size 4 --size 256
 .\.venv\Scripts\python.exe llm_auditor.py --coco data/annotations.json --metrics metrics.json
 ```
 
@@ -57,7 +57,15 @@ Launch TensorBoard with `.\.venv\Scripts\tensorboard.exe --logdir runs`.
 
 ## Auditor demo
 
-The CLI executes four real questions, each returning retrieved context, the named Python tool, and its output: small-box audit, class imbalance, mean bounding-box area, and training summary. `audit_small_boxes` defines �suspiciously small� as less than 1% of the image area; adjust the function argument for another threshold.
+The CLI executes four real questions, each returning retrieved context, the named Python tool, and its output: small-box audit, class imbalance, mean bounding-box area, and training summary. `audit_small_boxes` defines “suspiciously small” as less than 1% of the image area; adjust the function argument for another threshold.
+
+### Verified demo results
+
+Run on the collected dataset and final metrics: 150 images, 394 annotations, 9 suspicious boxes below the 1% threshold, 394 annotations in the single `industrial robotic arm` category, and mean box area 521,394.96 pixels. The auditor dispatched all four questions to their corresponding Python functions and retrieved annotation/metrics context from the persisted MiniLM embedding store.
+
+The verified training run used CPU, batch size 4, input size 256, and early stopping (22 epochs executed). Best checkpoint: epoch 16, train loss 0.13932, validation loss 0.15334. At score threshold 0.5 and IoU 0.5, best-epoch precision and recall were both 0.0; the final recorded epoch reached 0.125 precision and 0.015625 recall. This is a low-quality baseline and needs further training/tuning and label review.
+
+The local run had no `OPENAI_API_KEY`, so hosted OpenAI function calling was not executed. The live OpenAI tool-calling implementation is present; the verified demos used the local Python dispatcher. Raw images and the 27 MB model checkpoint are kept locally and excluded from Git; the COCO annotations and metrics are included for inspection.
 
 ## Tests
 
