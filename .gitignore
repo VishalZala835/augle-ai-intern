@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.playwright-browsers/
+.cache/
+.env
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+models/*.pt
+models/*.pth
+vector_store.sqlite3*
+runs/
+chroma_db/
+*.log

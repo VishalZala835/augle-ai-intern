@@ -40,7 +40,6 @@ Set-ExecutionPolicy -Scope Process Bypass
 ```
 
 Run the full ordered workflow with `.\run_all.ps1`.
-un_all.ps1`).
 
 `collect_and_annotate.py` fails clearly when fewer than the requested number of valid images are collected. Search engine availability, provider policies, and model hosting affect this step. Training selects CUDA when PyTorch reports it, otherwise CPU. For the 4 GB RTX 2050, the default small input/batch settings are conservative; reduce `--batch-size` or `--size` if memory is tight.
 
@@ -58,7 +57,7 @@ Launch TensorBoard with `.\.venv\Scripts\tensorboard.exe --logdir runs`.
 
 ## Auditor demo
 
-The CLI executes four real questions, each returning retrieved context, the named Python tool, and its output: small-box audit, class imbalance, mean bounding-box area, and training summary. `audit_small_boxes` defines “suspiciously small” as less than 1% of the image area; adjust the function argument for another threshold.
+The CLI executes four real questions, each returning retrieved context, the named Python tool, and its output: small-box audit, class imbalance, mean bounding-box area, and training summary. `audit_small_boxes` defines �suspiciously small� as less than 1% of the image area; adjust the function argument for another threshold.
 
 ## Tests
 
@@ -67,5 +66,4 @@ Run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Tests cover O
 ## Reproducibility and limitations
 
 Training seeds Python and Torch and uses a deterministic train/validation split. Grounding DINO detections are noisy pseudo-labels and should be reviewed before production use. This compact grid detector is a teaching baseline, not a high-accuracy deployment model. The one-category assignment domain makes class imbalance trivial until additional categories are explicitly added. Bing Images may throttle or reject automated collection. Fine-tune the confidence threshold and audit annotations for the target domain.
-
 
