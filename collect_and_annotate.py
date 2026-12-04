@@ -24,6 +24,7 @@ os.environ.setdefault("TRANSFORMERS_CACHE", str(Path(os.environ["HF_HOME"]) / "h
 RAW = ROOT / "data" / "raw"
 COCO = ROOT / "data" / "annotations.json"
 CATEGORY = {"id": 1, "name": "industrial robotic arm", "supercategory": "robot"}
+GROUNDING_DINO_REVISION = "a2bb814dd30d776dcf7e30523b00659f4f141c71"
 
 
 def collect_images(target: int, out_dir: Path = RAW) -> list[Path]:
@@ -34,7 +35,24 @@ def collect_images(target: int, out_dir: Path = RAW) -> list[Path]:
     patterns = ("*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp")
     files = [path for pattern in patterns for path in out_dir.glob(pattern)]
     seen = {hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
-    queries = ["industrial robotic arm factory", "robotic welding arm", "industrial robot arm assembly line", "robot arm manufacturing"]
+    queries = [
+        "industrial robotic arm factory",
+        "robotic welding arm",
+        "industrial robot arm assembly line",
+        "robot arm manufacturing",
+        "Fanuc industrial robot arm",
+        "ABB robotic arm factory",
+        "KUKA welding robot factory",
+        "Yaskawa robotic arm manufacturing",
+        "robotic arm automotive assembly line",
+        "six axis industrial robot arm",
+        "industrial robot palletizing arm",
+        "industrial robotic painting arm",
+        "robotic arm CNC factory",
+        "industrial cobot arm factory",
+        "robot arm assembly plant",
+        "industrial robot machine tending",
+    ]
     session = requests.Session()
     retry = Retry(total=3, connect=3, read=3, backoff_factor=.4, status_forcelist=(429, 500, 502, 503, 504), allowed_methods=("GET",))
     session.mount("https://", HTTPAdapter(max_retries=retry))
@@ -85,8 +103,8 @@ def annotate(images: list[Path], output: Path = COCO, threshold: float = 0.28) -
     from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
 
     model_id = "IDEA-Research/grounding-dino-tiny"
-    processor = AutoProcessor.from_pretrained(model_id)
-    model = AutoModelForZeroShotObjectDetection.from_pretrained(model_id)
+    processor = AutoProcessor.from_pretrained(model_id, revision=GROUNDING_DINO_REVISION)
+    model = AutoModelForZeroShotObjectDetection.from_pretrained(model_id, revision=GROUNDING_DINO_REVISION)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model.to(device).eval()
     coco = {"info": {"description": "Industrial robotic arms, Grounding DINO zero-shot labels"}, "licenses": [], "images": [], "annotations": [], "categories": [CATEGORY]}

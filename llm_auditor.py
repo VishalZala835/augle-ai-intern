@@ -80,6 +80,7 @@ def training_summary(path="metrics.json"):
 
 
 TOOLS={"small_boxes":audit_small_boxes,"class_imbalance":class_imbalance,"average_area":average_box_area,"training_summary":training_summary}
+EMBEDDING_MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 
 
 class Auditor:
@@ -92,7 +93,7 @@ class Auditor:
             os.environ.setdefault("HF_HOME", str(cache_root))
             os.environ.setdefault("TRANSFORMERS_CACHE", str(cache_root / "hub"))
             from sentence_transformers import SentenceTransformer
-            self.embedder=SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+            self.embedder=SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2", revision=EMBEDDING_MODEL_REVISION)
             self.store=PersistentVectorStore(store_dir)
             self._ingest()
         except Exception as exc: print(f"Vector-store initialization unavailable: {exc}")

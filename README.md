@@ -17,7 +17,7 @@ Run the commands below to produce outputs on your machine. This repository does 
 
 ## Windows PowerShell setup
 
-From this directory, install dependencies in small, retryable groups. The installer defaults to the official PyPI CPU-compatible PyTorch wheels to avoid the 2.51 GB Windows CUDA wheel; pass `-UseCuda` to use the official CUDA 12.4 wheels when desired. A rerun skips packages whose exact pins are already satisfied.
+From this directory, install dependencies in small, retryable groups. The installer defaults to the official PyTorch CPU wheels to avoid the 2.51 GB Windows CUDA wheel; pass `-UseCuda` to use the official CUDA 12.4 wheels when desired. NumPy and Pillow resolve through the official PyPI extra index. A rerun skips packages whose exact pins are already satisfied.
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
@@ -45,15 +45,15 @@ Run the full ordered workflow with `.\run_all.ps1`.
 
 ## Outputs
 
-- `data/raw/*.jpg`: collected photographs.
+- `data/raw/*.{jpg,png,webp,bmp}`: collected photographs (format depends on the validated source image).
 - `data/annotations.json`: validated COCO annotations.
 - `models/best.pt`: lowest validation-loss checkpoint.
 - `metrics.json`: per-epoch training and validation loss and learning rate.
-- `runs/augle`: TensorBoard events, including a normalized augmented image per epoch.
+- `runs/augle`: local TensorBoard event files. The verified full-run event file is also exported to `artifacts/tensorboard/events.out.tfevents.augle-training` and included in Git for review. It contains 22 points each for train/validation loss, precision, and recall, plus 22 augmented sample images.
 - `vector_store.sqlite3`: persistent embedding index and retrieved document chunks.
 - `.playwright-browsers/`: local browser installation used by Playwright.
 
-Launch TensorBoard with `.\.venv\Scripts\tensorboard.exe --logdir runs`.
+Launch local runs with `.\.venv\Scripts\tensorboard.exe --logdir runs`, or inspect the committed run with `.\.venv\Scripts\tensorboard.exe --logdir artifacts/tensorboard`.
 
 ## Auditor demo
 
@@ -63,9 +63,18 @@ The CLI executes four real questions, each returning retrieved context, the name
 
 Run on the collected dataset and final metrics: 150 images, 394 annotations, 9 suspicious boxes below the 1% threshold, 394 annotations in the single `industrial robotic arm` category, and mean box area 521,394.96 pixels. The auditor dispatched all four questions to their corresponding Python functions and retrieved annotation/metrics context from the persisted MiniLM embedding store.
 
+Captured result excerpt from the verified local CLI run (retrieved context omitted here; each response included it):
+
+```text
+{ "query": "Find suspiciously small bounding boxes in my dataset.", "tool_called": "small_boxes", "result": { "threshold_fraction": 0.01, "suspicious_count": 9 } }
+{ "query": "Analyze class imbalance in my dataset.", "tool_called": "class_imbalance", "result": { "counts": { "industrial robotic arm": 394 }, "total": 394 } }
+{ "query": "What is the average bounding box area?", "tool_called": "average_area", "result": { "count": 394, "mean_pixels": 521394.9623555549 } }
+{ "query": "Summarize my model's training and validation performance.", "tool_called": "training_summary", "result": { "epochs": 22, "best_epoch": 16, "best_val_loss": 0.1533447401598096, "final_train_loss": 0.12472741454839706, "final_val_loss": 0.15658501349389553 } }
+```
+
 The verified training run used CPU, batch size 4, input size 256, and early stopping (22 epochs executed). Best checkpoint: epoch 16, train loss 0.13932, validation loss 0.15334. At score threshold 0.5 and IoU 0.5, best-epoch precision and recall were both 0.0; the final recorded epoch reached 0.125 precision and 0.015625 recall. This is a low-quality baseline and needs further training/tuning and label review.
 
-The local run had no `OPENAI_API_KEY`, so hosted OpenAI function calling was not executed. The live OpenAI tool-calling implementation is present; the verified demos used the local Python dispatcher. Raw images and the 27 MB model checkpoint are kept locally and excluded from Git; the COCO annotations and metrics are included for inspection.
+The local run had no `OPENAI_API_KEY`, so hosted OpenAI function calling was not executed. The live OpenAI tool-calling implementation is present; the verified demos used the local Python dispatcher. Raw images, the 27 MB model checkpoint, and the SQLite vector index are local generated artifacts excluded from Git. The COCO annotations, metrics, and one TensorBoard event file are committed for inspection. The COCO file references `data/raw/` paths, so clone users must run collection/annotation again to train from the image data.
 
 ## Tests
 
@@ -73,5 +82,5 @@ Run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`. Tests cover O
 
 ## Reproducibility and limitations
 
-Training seeds Python and Torch and uses a deterministic train/validation split. Grounding DINO detections are noisy pseudo-labels and should be reviewed before production use. This compact grid detector is a teaching baseline, not a high-accuracy deployment model. The one-category assignment domain makes class imbalance trivial until additional categories are explicitly added. Bing Images may throttle or reject automated collection. Fine-tune the confidence threshold and audit annotations for the target domain.
+Training seeds Python and Torch and uses a deterministic train/validation split. Grounding DINO is pinned to model revision `a2bb814dd30d776dcf7e30523b00659f4f141c71`; MiniLM is pinned to `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` so model weights do not silently change between runs. Grounding DINO detections are noisy pseudo-labels and should be reviewed before production use. This compact grid detector is a teaching baseline, not a high-accuracy deployment model. The one-category assignment domain makes class imbalance trivial until additional categories are explicitly added. Bing Images may throttle or reject automated collection. Fine-tune the confidence threshold and audit annotations for the target domain.
 

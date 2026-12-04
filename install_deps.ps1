@@ -26,14 +26,14 @@ if ($HasNvidia -and $UseCuda) {
     Install-Group "PyTorch CUDA 12.4" @("torch==2.5.1", "torchvision==0.20.1", "numpy==2.1.3", "Pillow==11.0.0") "https://download.pytorch.org/whl/cu124" "https://pypi.org/simple"
 } else {
     if ($HasNvidia) { Write-Host "Using CPU PyTorch to avoid the 2.51 GB CUDA wheel. Pass -UseCuda to opt into CUDA 12.4." }
-    Install-Group "PyTorch CPU" @("torch==2.5.1", "torchvision==0.20.1", "numpy==2.1.3", "Pillow==11.0.0")
+    Install-Group "PyTorch CPU" @("torch==2.5.1", "torchvision==0.20.1", "numpy==2.1.3", "Pillow==11.0.0") "https://download.pytorch.org/whl/cpu" "https://pypi.org/simple"
 }
 & $Python -c "import torch, torchvision; print('PyTorch', torch.__version__, 'torchvision', torchvision.__version__, 'CUDA available:', torch.cuda.is_available())"
 if ($LASTEXITCODE -ne 0) { throw "PyTorch import verification failed" }
 $CudaAvailable = (& $Python -c "import torch; print(int(torch.cuda.is_available()))")
 if ($UseCuda -and $HasNvidia -and $CudaAvailable -ne "1") {
     Write-Host "CUDA runtime is unavailable in this Python environment; switching to official CPU wheels."
-    Install-Group "PyTorch CPU fallback" @("torch==2.5.1", "torchvision==0.20.1", "numpy==2.1.3", "Pillow==11.0.0")
+    Install-Group "PyTorch CPU fallback" @("torch==2.5.1", "torchvision==0.20.1", "numpy==2.1.3", "Pillow==11.0.0") "https://download.pytorch.org/whl/cpu" "https://pypi.org/simple"
     & $Python -c "import torch, torchvision; print('PyTorch CPU fallback:', torch.__version__, torchvision.__version__, 'CUDA available:', torch.cuda.is_available())"
     if ($LASTEXITCODE -ne 0) { throw "PyTorch CPU fallback verification failed" }
 }
